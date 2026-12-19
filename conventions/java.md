@@ -79,7 +79,7 @@ com.<org>.common/
 - **静态红线（`guard.sh` + ArchUnit 强制）**：
   - 生产代码**严禁使用 `Wrappers` / `LambdaQueryWrapper` / `LambdaUpdateWrapper` / `QueryWrapper` 拼查询条件**；
   - 严禁使用 `@Select` / `@Update` / `@Insert` / `@Delete` 注解写 SQL；业务模块禁止用 `JdbcClient` / `JdbcTemplate` 绕过检查；
-  - Mapper XML **严禁 `SELECT *`**，必须定义并引用 `BaseResultMap` 与 `Base_Column_List`。
+  - Mapper XML **严禁 `SELECT *`**，必须定义并引用 `BaseResultMap` 与 `BaseColumnList`。
 - **迁移与多租户隔离**：Flyway 脚本按时间戳命名 `V<yyyyMMddHHmm>__<module>_<desc>.sql`，**已合并脚本严禁修改**；不建物理外键；多租户表由拦截器自动注入租户条件（联合索引以租户列打头，严禁手写条件或信任前端传参，无上下文访问租户表必须报错）。
 - **并发与异步消息（Outbox）**：扣减与状态流转靠数据库原子条件更新（`WHERE available >= ?`、`WHERE status = ?`）或 `@Version` 乐观锁，严禁“先查再改”；`REPEATABLE READ` 下 CAS 未命中核验或唯一键冲突重试必须走**当前读（`FOR UPDATE` + `flushCache="true"`）**防旧快照误判；发异步消息同事务写本地消息表（Outbox），消费端强制幂等。
 
@@ -93,7 +93,7 @@ com.<org>.common/
    - 直接实例化被测 `ServiceImpl` / `Convert` / 策略类，使用 Spock 原生 `Mock()` / `Stub()` 隔离 `Mapper` 与跨模块 `XxxApi`，毫秒级启动。
    - 用 `given-when-then-where` 数据表穷举正常路径、空值/极值、金额分摊尾差、非法状态机流转、跨租户/角色越权与重复调用幂等分支，强校验具体返回值及关键交互次数与入参。
 2. **Mapper XML 离线静态解析单测（零数据库校验持久层）**：
-   - 使用 MyBatis `XMLMapperBuilder`（配合 SQL 解析器）在纯内存中加载解析全部 `resources/mapper/**/*.xml`，静态拦截标签错误、`BaseResultMap` / `Base_Column_List` 缺失或拼错、字段映射不一致、SQL 语法错误及 `SELECT *`。
+   - 使用 MyBatis `XMLMapperBuilder`（配合 SQL 解析器）在纯内存中加载解析全部 `resources/mapper/**/*.xml`，静态拦截标签错误、`BaseResultMap` / `BaseColumnList` 缺失或拼错、字段映射不一致、SQL 语法错误及 `SELECT *`。
 3. **ArchUnit 架构静态单测**：
    - 字节码级校验分层调用边界、跨模块仅调 `api`、表前缀归属、禁 `Wrappers` / SQL 注解与类命名规范。
 
