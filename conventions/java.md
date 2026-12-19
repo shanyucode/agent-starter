@@ -15,7 +15,10 @@
 
 ## 2. 分层职责、命名与类型
 
-- **Controller**：按端/域命名（如 `PlatformPlanController`、`MerchantOrderController`、`MallCartController`），只做 `@Valid` 参数校验 → 调 `Service` 接口 → 返回 `XxxRspDTO`。**严禁直接注入 `Mapper`；公共方法签名严禁出现 `model` 实体**。
+- **Controller 与统一响应体**：
+  - 按端/域命名（如 `PlatformPlanController`、`MerchantOrderController`、`MallCartController`），只做 `@Valid` 参数校验 → 调 `Service` 接口 → 封装返回。**严禁直接注入 `Mapper`；公共方法签名严禁出现 `model` 实体**。
+  - **统一响应信封 `Result<T>`**：所有 HTTP 接口（含异常响应）统一返回 `Result<T>`，固定格式 `{ "code": 0, "data": ..., "msg": "ok" }`（`code = 0` 为成功，非 0 为业务错误码；`msg` 为用户可读文案，严禁暴露堆栈或 SQL；无返回体用 `Result<Void>`）。
+  - **统一分页 `PageResult<T>`**：分页查询入参 `XxxPageReqDTO` 继承公共 `PageReqDTO`（默认 `pageNo = 1`、`pageSize = 20`，上限 `100`）；返回统一为 `Result<PageResult<XxxRspDTO>>`，`PageResult<T>` 固定包含 `{ "list": [], "total": 0, "pageNo": 1, "pageSize": 20 }`。
 - **单类单文件**：
   - 入参 `XxxReqDTO` / `XxxPageReqDTO`、出参 `XxxRspDTO`、内部组装对象 `XxxBO`、转换器 `XxxConvert`（集中静态转换，不在 Service/Controller 散落 `set`）。
   - **一个类一个文件**，严禁把多个 DTO 写成一个文件里的嵌套 `record`；统一使用 Lombok（`@Data` 等）消除手写 getter/setter。

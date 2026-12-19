@@ -30,7 +30,7 @@ src/
 
 - **统一请求出口**：视图与组件**严禁直接调用 `axios` / `fetch`**，必须通过 `src/api/` 请求层：
   - 请求拦截器统一注入对应端 Token；多租户后台**严禁由前端传 `merchantId/tenantId`**。
-  - 响应拦截器统一解包响应信封：`code === 0` 直接返回 `data`；`401` 清理状态并跳登录；其他非 0 错误码默认全局 Toast 提示并抛出 `ApiError`（表单需就地展示错误时传 `{ silent: true }` 捕获处理）。
+  - 响应拦截器统一解包 `Result<T>`（`{ code, data, msg }`）：`code === 0` 直接返回 `data`（分页接口 `data` 对应统一 `PageResult<T>`：`{ list, total, pageNo, pageSize }`）；`401` 清理状态并跳登录；其他非 0 错误码默认全局 Toast 提示 `msg` 并抛出 `ApiError`（表单需就地展示错误时传 `{ silent: true }` 捕获处理）。
   - 下单、支付、审核、发货等关键写操作必须带防重锁与幂等键（`{ idempotent: true }`），且请求内容变更前重试复用同一幂等键。
 - **环境配置拆分**：按 `.env.development`、`.env.production` 拆分环境变量，业务代码中严禁硬编码后端域名或端口。
 
