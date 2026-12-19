@@ -33,7 +33,7 @@ com.<org>.<module>/
 
 ```text
 com.<org>.common/
-├── web/                  Result<T>、PageReqDTO、PageResult<T>、GlobalExceptionHandler、UnifiedErrorController、TraceIdFilter
+├── web/                  Result<T>、PageReqDTO、PageResult<T>、GlobalExceptionHandler、UnifiedErrorController、RequestIdFilter
 ├── error/                ErrorCode 接口、CommonErrorCode（10xxxx）、BizException
 ├── json/                 LongToStringSerializer（64位整型转字符串）、统一时区与时间格式 Jackson 模块
 ├── data/                 BaseEntity（id/createdAt/updatedAt/deleted）、TenantEntity、审计字段自动填充
@@ -53,14 +53,15 @@ com.<org>.common/
 
 ## 2. 统一响应、错误码与全局异常处理
 
-- **统一响应信封 `Result<T>`**：所有 HTTP 接口（含过滤器异常与 404）统一输出 `{ "code": 0, "data": ..., "msg": "ok" }`（可带 `traceId`；无返回体用 `Result<Void>`）。
+- **统一响应信封 `Result<T>`**：所有 HTTP 接口（含过滤器异常与 404）统一输出纯三字段 `{ "code": 0, "data": ..., "msg": "ok" }`（无返回体用 `Result<Void>`）。
+- **请求追踪 `X-Request-Id`（走 Header，不进请求体/响应体）**：由 `RequestIdFilter` 读取请求头 `X-Request-Id`（缺省自动生成），写入日志 `MDC`（`requestId`）并原样回写到响应头 `X-Request-Id`（CORS 暴露该响应头），严禁塞入请求 DTO 或 `Result` JSON 体。
 - **统一分页 `PageResult<T>`**：分页入参 `XxxPageReqDTO` 继承 `PageReqDTO`（默认 `pageNo = 1`、`pageSize = 20`，上限 `100`）；返回统一为 `Result<PageResult<XxxRspDTO>>`，`PageResult<T>` 固定为 `{ "list": [], "total": 0, "pageNo": 1, "pageSize": 20 }`。
 - **错误码分段规范**：6 位整数 `模块(2位) + 类别(1位) + 序号(3位)`（`10` 通用、`11+` 各业务模块；类别位：`0` 参数/请求错误、`1` 鉴权/权限、`2` 业务规则拦截、`3` 资源不存在/状态冲突、`9` 系统异常）。业务代码统一抛 `new BizException(XxxErrorCode.XXX)`，禁止裸抛 `RuntimeException` / `IllegalArgumentException` 表达业务失败。
 - **全局异常收敛（`GlobalExceptionHandler` + Filter 异常写回）**：
   - `BizException` → HTTP `200`，返回对应 `code` 与业务 `msg`；
   - 参数与绑定校验异常（`MethodArgumentNotValidException`、`BindException`、`ConstraintViolationException`、`HttpMessageNotReadableException`）→ 提取可读字段提示，返回通用参数错误码（`100xxx`），严禁原样暴露框架异常类名；
   - 未登录 / Token 失效 → HTTP `401` + `Result`；无权限 / 越权 → HTTP `403` + `Result`；路径不存在 → HTTP `404` + `Result`（Security / Filter 链异常同样写回统一 `Result` JSON，禁返回默认 HTML 白页）；
-  - 未捕获兜底 `Throwable` → 服务端打印带 `traceId` 的完整 `error` 堆栈，HTTP `500` 对外只返回脱敏提示（如“系统繁忙，请稍后再试”），**严禁把异常堆栈、SQL 语句、库表结构泄露到 `msg` 或 `data`**。
+  - 未捕获兜底 `Throwable` → 服务端打印带 `requestId` 的完整 `error` 堆栈，HTTP `500` 对外只返回脱敏提示（如“系统繁忙，请稍后再试”），**严禁把异常堆栈、SQL 语句、库表结构泄露到 `msg` 或 `data`**。
 
 ---
 
